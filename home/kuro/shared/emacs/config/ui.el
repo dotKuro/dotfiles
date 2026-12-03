@@ -20,6 +20,8 @@
 (defface kuro/mode-line-normal '((t)) "Mode line block for normal state.")
 (defface kuro/mode-line-insert '((t)) "Mode line block for insert state.")
 (defface kuro/mode-line-visual '((t)) "Mode line block for visual state.")
+(defface kuro/missing-final-newline '((t :extend t))
+  "Last line of a buffer that does not end with a newline.")
 
 (load-theme 'modus-vivendi-deuteranopia t)
 (modus-themes-with-colors
@@ -27,6 +29,7 @@
    `(kuro/mode-line-normal ((,c :background ,blue :foreground ,bg-main)))
    `(kuro/mode-line-insert ((,c :background ,yellow :foreground ,bg-main)))
    `(kuro/mode-line-visual ((,c :background ,fg-main :foreground ,bg-main)))
+   `(kuro/missing-final-newline ((,c :background ,bg-red-subtle :extend t)))
    `(mode-line ((,c :background ,bg-dim :foreground ,fg-main :underline nil)))
    `(mode-line-active ((,c :background ,bg-dim :foreground ,fg-main :underline nil)))
    `(mode-line-inactive ((,c :background ,bg-dim :foreground ,fg-dim :underline nil)))
@@ -39,6 +42,47 @@
    ((t :inherit diff-refine-removed :background unspecified :foreground unspecified)))
  '(evil-ex-substitute-replacement
    ((t :inherit diff-refine-added :background unspecified :foreground unspecified))))
+
+(defvar-local kuro/final-newline-overlay nil)
+(put 'kuro/final-newline-overlay 'permanent-local t)
+
+(defun kuro/update-final-newline (&rest _)
+  (save-restriction
+    (widen)
+    (let ((ov (or kuro/final-newline-overlay
+                  (setq kuro/final-newline-overlay (make-overlay 1 1 nil t nil))))
+          (end (point-max)))
+      (overlay-put ov 'before-string nil)
+      (overlay-put ov 'after-string nil)
+      (overlay-put ov 'face nil)
+      (cond
+       ((= end (point-min)))
+       ((eq (char-before end) ?\n)
+        (move-overlay ov end end)
+        (overlay-put ov 'before-string (propertize "⏎" 'face 'line-number 'cursor t)))
+       (t
+        (move-overlay ov (save-excursion (goto-char end) (line-beginning-position)) end)
+        (overlay-put ov 'face 'kuro/missing-final-newline)
+        ;; Without a newline :extend has nothing to extend, so fill the rest of the line.
+        (overlay-put ov 'after-string
+                     (propertize " " 'display '(space :align-to right)
+                                 'face 'kuro/missing-final-newline)))))))
+
+(define-minor-mode kuro/final-newline-mode
+  "Mark the final newline of the buffer, or the last line if it is missing."
+  :lighter nil
+  (if kuro/final-newline-mode
+      (progn
+        (add-hook 'after-change-functions #'kuro/update-final-newline nil t)
+        (kuro/update-final-newline))
+    (remove-hook 'after-change-functions #'kuro/update-final-newline t)
+    (when kuro/final-newline-overlay
+      (delete-overlay kuro/final-newline-overlay)
+      (setq kuro/final-newline-overlay nil))))
+
+(define-globalized-minor-mode kuro/global-final-newline-mode kuro/final-newline-mode
+  (lambda () (when buffer-file-name (kuro/final-newline-mode 1))))
+(kuro/global-final-newline-mode 1)
 
 (defvar-local kuro/mode-line-file nil)
 
