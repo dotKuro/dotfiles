@@ -1,6 +1,7 @@
 ;;; -*- lexical-binding: t; -*-
 
 (setq make-backup-files nil)
+(setq-default require-final-newline t)
 (make-directory (locate-user-emacs-file "auto-save/") t)
 (setq auto-save-file-name-transforms `((".*" ,(locate-user-emacs-file "auto-save/") t)))
 (setq xterm-update-cursor 'type)
