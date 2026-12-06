@@ -4,9 +4,12 @@
   programs = {
     git = {
       enable = true;
-      settings.user = {
-        name = "Alexander Kampf";
-        useConfigOnly = true;
+      settings = {
+        user = {
+          name = "Alexander Kampf";
+          useConfigOnly = true;
+        };
+        init.defaultBranch = "main";
       };
     };
     go.enable = true;
