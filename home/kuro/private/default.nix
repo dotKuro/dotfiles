@@ -21,7 +21,9 @@
   home.packages = with pkgs; [
     inputs.agenix.packages.${stdenv.hostPlatform.system}.default
     claude-code
+    firebase-tools
     google-cloud-sdk
+    jdk21_headless
     llvmPackages.llvm
     llvmPackages.libclang
     lld
