@@ -24,6 +24,7 @@
     firebase-tools
     google-cloud-sdk
     jdk21_headless
+    just
     llvmPackages.llvm
     llvmPackages.libclang
     lld
