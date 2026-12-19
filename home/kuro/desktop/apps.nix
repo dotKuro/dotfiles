@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ inputs, pkgs, ... }:
 
 {
   programs = {
@@ -13,6 +13,7 @@
 
   home.packages = with pkgs; [
     ausweisapp
+    inputs.claude-desktop.packages.${pkgs.stdenv.hostPlatform.system}.default
     discord
     feh
     firefox

@@ -16,10 +16,20 @@
 
   wayland.windowManager.hyprland.settings = {
     env = [
-      "HYPRCURSOR_THEME,rose-pine-hyprcursor"
-      "HYPRCURSOR_SIZE,36"
+      {
+        _args = [
+          "HYPRCURSOR_THEME"
+          "rose-pine-hyprcursor"
+        ];
+      }
+      {
+        _args = [
+          "HYPRCURSOR_SIZE"
+          "36"
+        ];
+      }
     ];
-    cursor.enable_hyprcursor = true;
+    config.cursor.enable_hyprcursor = true;
   };
 
   gtk = {

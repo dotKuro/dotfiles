@@ -12,67 +12,85 @@ in
 {
   wayland.windowManager.hyprland = {
     enable = true;
-    configType = "hyprlang";
+    configType = "lua";
     systemd.enable = false;
     portalPackage = pkgs.xdg-desktop-portal-hyprland;
     settings = {
-      "$mod" = "SUPER";
-      general = {
-        layout = "master";
-        border_size = "2";
-        "col.active_border" = "rgb(00ffff)";
-        gaps_in = "10";
-        gaps_out = "15";
+      config = {
+        general = {
+          layout = "master";
+          border_size = 2;
+          col.active_border = "rgb(00ffff)";
+          gaps_in = 10;
+          gaps_out = 15;
+        };
+        animations.enabled = true;
+        input.kb_layout = "eu";
       };
-      animations.enabled = true;
-      exec-once = "waybar";
       monitor = [
-        "DP-1, 3840x2160, 0x0, 1"
-        "DP-2, 3840x2160, -3840x0, 1"
+        {
+          output = "DP-1";
+          mode = "3840x2160";
+          position = "0x0";
+          scale = 1;
+        }
+        {
+          output = "DP-2";
+          mode = "3840x2160";
+          position = "-3840x0";
+          scale = 1;
+        }
       ];
-      input = {
-        kb_layout = "eu";
-      };
-      bind = [
-        "$mod, ${keys.spawn}, exec, kitty"
-        "$mod, ${keys.launcher}, exec, rofi -show drun"
-        "$mod, ${keys.close}, killactive"
-        "$mod, ${keys.focusNext}, cyclenext, tiled"
-        "$mod, ${keys.focusPrev}, cyclenext, prev tiled"
-        "$mod, L, exec, hyprlock"
-        "$mod SHIFT, ${keys.focusNext}, swapnext"
-        "$mod SHIFT, ${keys.focusPrev}, swapnext, prev"
-        "$mod, TAB, focusmonitor, +1"
-        "$mod SHIFT, TAB, movewindow, mon:+1"
-        "$mod, ${keys.toggleLayout}, exec, toggle-layouts"
-        "$mod, ${keys.master}, layoutmsg, focusmaster master"
-        "$mod SHIFT, ${keys.master}, layoutmsg, swapwithmaster master"
-      ]
-      ++ (builtins.concatLists (
-        builtins.genList (
-          i:
-          let
-            ws = i + 1;
-          in
-          [
-            "$mod, code:1${toString i}, focusworkspaceoncurrentmonitor, ${toString ws}"
-            "$mod SHIFT, code:1${toString i}, movetoworkspacesilent, ${toString ws}"
-          ]
-        ) 9
-      ));
     };
-  };
+    extraConfig = ''
+      local mod = "SUPER"
 
-  home.packages = [
-    (pkgs.writeShellApplication {
-      name = "toggle-layouts";
-      runtimeInputs = with pkgs; [
-        hyprland
-        jq
-      ];
-      text = builtins.readFile ./scripts/toggle-layouts;
-    })
-  ];
+      hl.on("hyprland.start", function()
+        hl.exec_cmd("waybar")
+      end)
+
+      -- Ignore maximize requests, so new windows tile instead of filling the screen.
+      hl.window_rule({
+        name = "suppress-maximize-events",
+        match = { class = ".*" },
+        suppress_event = "maximize",
+      })
+
+      -- Switch between master and monocle, keeping the focused window in front.
+      local function toggle_layout()
+        if hl.get_config("general.layout") == "master" then
+          local window = hl.get_active_window()
+          hl.config({ general = { layout = "monocle" } })
+          if window then
+            hl.dispatch(hl.dsp.focus({ window = window }))
+          end
+        else
+          hl.config({ general = { layout = "master" } })
+        end
+      end
+
+      hl.bind(mod .. " + ${keys.spawn}", hl.dsp.exec_cmd("kitty"))
+      hl.bind(mod .. " + ${keys.launcher}", hl.dsp.exec_cmd("rofi -show drun"))
+      hl.bind(mod .. " + ${keys.close}", hl.dsp.window.close())
+      hl.bind(mod .. " + ${keys.focusNext}", hl.dsp.window.cycle_next({ tiled = true }))
+      hl.bind(mod .. " + ${keys.focusPrev}", hl.dsp.window.cycle_next({ next = false, tiled = true }))
+      hl.bind(mod .. " + L", hl.dsp.exec_cmd("hyprlock"))
+      hl.bind(mod .. " + SHIFT + ${keys.focusNext}", hl.dsp.window.swap({ next = true }))
+      hl.bind(mod .. " + SHIFT + ${keys.focusPrev}", hl.dsp.window.swap({ prev = true }))
+      hl.bind(mod .. " + TAB", hl.dsp.focus({ monitor = "+1" }))
+      hl.bind(mod .. " + SHIFT + TAB", hl.dsp.window.move({ monitor = "+1" }))
+      hl.bind(mod .. " + ${keys.toggleLayout}", toggle_layout)
+      hl.bind(mod .. " + ${keys.master}", hl.dsp.layout("focusmaster master"))
+      hl.bind(mod .. " + SHIFT + ${keys.master}", hl.dsp.layout("swapwithmaster master"))
+
+      -- Number row (keycodes 10-18) selects workspaces 1-9.
+      for i = 1, 9 do
+        local key = "code:" .. (9 + i)
+        hl.bind(mod .. " + " .. key, hl.dsp.focus({ workspace = i, on_current_monitor = true }))
+        hl.bind(mod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i, follow = false }))
+      end
+    '';
+  };
 
   xdg.portal.extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
 
