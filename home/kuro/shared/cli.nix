@@ -27,6 +27,7 @@
         show_merged_command = 1;
       };
     };
+    ranger.enable = true;
   };
 
   home.packages = with pkgs; [

@@ -1,4 +1,5 @@
 {
+  config,
   inputs,
   lib,
   pkgs,
@@ -7,6 +8,36 @@
 
 let
   keys = lib.mapAttrs (_: lib.toUpper) (import ../shared/tiling-keys.nix);
+
+  # Idle inhibitor via logind instead of the Wayland idle-inhibit protocol.
+  # The Wayland one is bound to the bar surface and is dropped as soon as the
+  # bar is not visible (e.g. monitors power off), letting hypridle suspend.
+  prevent-idle = pkgs.writeShellApplication {
+    name = "prevent-idle";
+    runtimeInputs = [ pkgs.systemd ];
+    text = ''
+      unit=prevent-idle
+      active() { systemctl --user --quiet is-active "$unit"; }
+      case "''${1:-status}" in
+        toggle)
+          if active; then
+            systemctl --user stop "$unit"
+          else
+            systemd-run --user --quiet --collect --unit="$unit" \
+              systemd-inhibit --what=idle:sleep --who=waybar --why="prevent idle" \
+              sleep infinity
+          fi
+          ;;
+        status)
+          if active; then
+            echo "{\"text\": \"<span color='#ff00ff'>󰈈</span>\", \"tooltip\": \"<span color='#ff00ff'>prevent idle</span>\", \"class\": \"activated\"}"
+          else
+            echo '{"text": "󰈈", "tooltip": "idle like normal", "class": "deactivated"}'
+          fi
+          ;;
+      esac
+    '';
+  };
 in
 
 {
@@ -37,7 +68,7 @@ in
         {
           output = "DP-2";
           mode = "3840x2160";
-          position = "-3840x0";
+          position = "3840x0";
           scale = 1;
         }
       ];
@@ -69,7 +100,7 @@ in
         end
       end
 
-      hl.bind(mod .. " + ${keys.spawn}", hl.dsp.exec_cmd("kitty"))
+      hl.bind(mod .. " + ${keys.spawn}", hl.dsp.exec_cmd("${config.home.sessionVariables.TERMINAL}"))
       hl.bind(mod .. " + ${keys.launcher}", hl.dsp.exec_cmd("rofi -show drun"))
       hl.bind(mod .. " + ${keys.close}", hl.dsp.window.close())
       hl.bind(mod .. " + ${keys.focusNext}", hl.dsp.window.cycle_next({ tiled = true }))
@@ -116,10 +147,11 @@ in
       statusBar = {
         layer = "top";
         position = "top";
+        height = 33; # fixed, so modules that grow (voxtype recording) do not resize the bar
 
         modules-center = [ "hyprland/workspaces" ];
         modules-right = [
-          "idle_inhibitor"
+          "custom/idle_inhibitor"
           "pulseaudio"
           "network"
           "tray"
@@ -171,14 +203,11 @@ in
           on-scroll-down = "pamixer --decrease 5";
         };
 
-        idle_inhibitor = {
-          format = "{icon}";
-          format-icons = {
-            activated = "<span color='#ff00ff'>󰈈</span>";
-            deactivated = "󰈈";
-          };
-          tooltip-format-activated = "<span color='#ff00ff'>prevent idle</span>";
-          tooltip-format-deactivated = "idle like normal";
+        "custom/idle_inhibitor" = {
+          exec = "${lib.getExe prevent-idle} status";
+          on-click = "${lib.getExe prevent-idle} toggle";
+          return-type = "json";
+          interval = 5;
         };
 
         clock = {
@@ -237,13 +266,13 @@ in
       #clock,
       #network,
       #pulseaudio,
-      #idle_inhibitor {
+      #custom-idle_inhibitor {
         padding: 0 10px;
       }
 
       #workspaces button,
       #network,
-      #idle_inhibitor {
+      #custom-idle_inhibitor {
         font-family: "Font Awesome 7 Free";
       }
 

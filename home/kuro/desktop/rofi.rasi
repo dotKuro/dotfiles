@@ -1,0 +1,70 @@
+/* Matches waybar, hyprlock and the window borders: cyan on black, magenta accents. */
+
+* {
+  black: #000000;
+  cyan: #00ffff;
+  magenta: #ff00ff;
+  grey: #333333;
+
+  background-color: transparent;
+  text-color: @cyan;
+}
+
+window {
+  width: 800px;
+  background-color: @black;
+  border: 2px;
+  border-color: @cyan;
+}
+
+inputbar {
+  children: [ prompt, entry ];
+  padding: 20px;
+  spacing: 15px;
+  border: 0 0 2px;
+  border-color: @grey;
+}
+
+entry {
+  cursor-color: @magenta;
+}
+
+message {
+  padding: 15px 20px;
+  border: 0 0 2px;
+  border-color: @grey;
+}
+
+listview {
+  lines: 10;
+  scrollbar: false;
+  padding: 10px;
+}
+
+element {
+  padding: 10px;
+  spacing: 15px;
+  children: [ element-icon, element-text ];
+}
+
+element selected {
+  background-color: @cyan;
+}
+
+element-icon {
+  size: 32px;
+}
+
+element-text {
+  vertical-align: 0.5;
+  highlight: #ff00ff;
+}
+
+element-text selected {
+  text-color: @black;
+  highlight: underline;
+}
+
+error-message {
+  padding: 20px;
+}
